@@ -81,7 +81,7 @@ body:not(.xo) .xc{display:none}
     </div>
   </div>
 </section>
-<section class="card pc" aria-label="Month by month"><div class="h"><h2>Month by month</h2><span class="key"><i class="ln"></i>Running total</span><span class="key"><i class="bg"></i><i class="bb"></i>Each month</span></div><svg id="perf" role="img" aria-label="Running total line with a bar for each month"></svg><div id="tip"></div></section>
+<section class="card pc" aria-label="Month by month"><div class="h"><h2>Month by month</h2><span class="key"><i class="ln"></i>Running total (left scale)</span><span class="key"><i class="bg"></i><i class="bb"></i>Each month (right scale)</span></div><svg id="perf" role="img" aria-label="Running total line with a bar for each month"></svg><div id="tip"></div></section>
 <section class="card pc" aria-label="When a side was tested"><div class="h"><h2>When a side was tested</h2><span class="mut" id="tdef"></span></div><table id="tst"><thead><tr><th></th><th class="r">Months</th><th class="r">Profit</th><th class="r">Loss</th><th class="r">Total P&amp;L</th></tr></thead><tbody id="tstb"></tbody></table></section>
 <section class="card pc" id="cmpc" aria-label="Compare all strategies"><div id="leg"></div><svg id="cmp" role="img" aria-label="Running total of every strategy"></svg><div id="tip2"></div></section>
 <div class="bar"><h2>Expiries</h2><span class="seg" role="group" aria-label="Show" id="flt"></span><select id="yr" aria-label="Year"><option value="">All years</option></select>
@@ -194,13 +194,14 @@ const step=d=>{const t=V[V.indexOf(T)+d];if(t)load(t.e)};$('older').onclick=()=>
 $('qty').oninput=e=>{const v=+e.target.value;if(v>0){qty=v;table();if(L){paint();perf()}}};
 document.onkeydown=e=>{if(e.key===' '&&!/BUTTON|SELECT/.test(e.target.tagName)&&e.target.id!=='qty'){e.preventDefault();play(!playing)}};
 new ResizeObserver(()=>{if(L&&$('pay').clientWidth&&$('pay').clientWidth!==PW){drawPay();pins();cur=-1;frame();perf()}}).observe($('player'));
-/* month by month: bars and running total share one rupee scale */
+/* month by month: the running total uses the left scale, the bars their own larger scale on the right; both share one zero line */
 let PF=[];
-function perf(){const W=$('perf').clientWidth,H=$('perf').clientHeight,l=52,r=4,t=8,b=24;if(!W)return;let c=0,a=0,z=0;PF=D.map(x=>{if(!x.skip)c+=x.r;const v=x.skip?null:x.r;a=Math.min(a,c,v||0);z=Math.max(z,c,v||0);return{e:x.e,v,c}});
-  const w=(W-l-r)/PF.length,Y=v=>t+(z-v)/(z-a)*(H-t-b),y0=Y(0),bw=Math.max(2,Math.min(12,w-2));let h='';
-  ticks(a*qty,z*qty,4).forEach(v=>{const y=Y(v/qty);h+=`<line x1="${l}" x2="${W-r}" y1="${y}" y2="${y}" stroke="var(${v?'--line':'--axis'})"/><text x="${l-8}" y="${y+4}" text-anchor="end">${lakh(v)}</text>`});
+function perf(){const W=$('perf').clientWidth,H=$('perf').clientHeight,l=52,r=54,t=8,b=24;if(!W)return;let c=0,a=0,z=0,m0=0,m1=0;PF=D.map(x=>{if(!x.skip)c+=x.r;const v=x.skip?null:x.r;a=Math.min(a,c);z=Math.max(z,c);m0=Math.min(m0,v||0);m1=Math.max(m1,v||0);return{e:x.e,v,c}});
+  const w=(W-l-r)/PF.length,h0=H-t-b,dn=m0<0||a<0?h0*.36:0,up=h0-dn,y0=t+up,ky=Math.min(z>0?up/z:1/0,a<0?dn/-a:1/0),kb=Math.min(m1>0?up*.62/m1:1/0,m0<0?dn*.96/-m0:1/0),Y=v=>y0-v*ky,YB=v=>y0-v*kb,bw=Math.max(2,Math.min(12,w-2));let h='';
+  ticks(0,z*qty,4).forEach(v=>{const y=Y(v/qty);h+=`<line x1="${l}" x2="${W-r}" y1="${y}" y2="${y}" stroke="var(${v?'--line':'--axis'})"/><text x="${l-8}" y="${y+4}" text-anchor="end">${lakh(v)}</text>`});
+  ticks(m0*qty,m1*qty,4).forEach(v=>{h+=`<text x="${W-r+8}" y="${YB(v/qty)+4}">${lakh(v)}</text>`});
   PF.forEach((p,j)=>{p.x=l+w*(j+.5);p.y=Y(p.c);if(p.e===T?.e)h+=`<rect x="${p.x-w/2}" y="${t}" width="${w}" height="${H-t-b}" fill="var(--sel)"/>`});
-  PF.forEach((p,j)=>{if(p.v!==null){const y=Y(p.v);h+=`<rect x="${p.x-bw/2}" y="${Math.min(y,y0)}" width="${bw}" height="${Math.max(1,Math.abs(y-y0))}" rx="1.5" fill="var(${p.v<0?'--bad':'--good'})"/>`}if(!j||p.e.slice(0,4)!==PF[j-1].e.slice(0,4))h+=`<text x="${p.x-w/2}" y="${H-6}">${p.e.slice(0,4)}</text>`});
+  PF.forEach((p,j)=>{if(p.v!==null){const y=YB(p.v);h+=`<rect x="${p.x-bw/2}" y="${Math.min(y,y0)}" width="${bw}" height="${Math.max(1,Math.abs(y-y0))}" rx="1.5" fill="var(${p.v<0?'--bad':'--good'})" opacity=".8"/>`}if(!j||p.e.slice(0,4)!==PF[j-1].e.slice(0,4))h+=`<text x="${p.x-w/2}" y="${H-6}">${p.e.slice(0,4)}</text>`});
   h+=`<path d="M${PF.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join('L')}" fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round"/><line id="pl2" y1="${t}" y2="${H-b}" stroke="var(--axis)" visibility="hidden"/><circle id="pd" r="4" fill="var(--ink)" stroke="var(--card)" stroke-width="2" visibility="hidden"/>`;$('perf').innerHTML=h;$('tip').style.display='none'}
 const near=e=>{const q=$('perf').getBoundingClientRect(),x=e.clientX-q.left;return PF.reduce((a,p)=>Math.abs(p.x-x)<Math.abs(a.x-x)?p:a,PF[0])};
 $('perf').onpointermove=e=>{const p=near(e),o=$('tip'),q=$('perf'),B=q.getBoundingClientRect(),C=q.parentNode.getBoundingClientRect(),ox=B.left-C.left;$('pl2').setAttribute('x1',p.x);$('pl2').setAttribute('x2',p.x);$('pl2').setAttribute('visibility','visible');$('pd').setAttribute('cx',p.x);$('pd').setAttribute('cy',p.y);$('pd').setAttribute('visibility','visible');
